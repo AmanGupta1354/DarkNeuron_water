@@ -31,15 +31,15 @@ export default function Chat({ messages, setMessages, llm, refresh }) {
     <section className="chat">
       <PointField />
       <h1>Ask about your field</h1>
-      {!llm && <p className="muted">Check the field, hold the pump or release it.</p>}
+      {!llm && <p className="muted">Check your field, stop the pump or allow watering.</p>}
       <div className="messages">
-        {messages.length === 0 && <p className="muted">Type status, pause or resume.</p>}
+        {messages.length === 0 && <p className="muted">Type status, stop or resume.</p>}
         {messages.map((m, i) => <p key={i} className={m.role}>{m.content}</p>)}
         {busy && <p className="muted">Working on it.</p>}
         <div ref={end} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="ask">
-        <input value={text} maxLength={2000} placeholder={llm ? "Why did you pause?" : "status"} onChange={(e) => setText(e.target.value)} />
+        <input value={text} maxLength={2000} placeholder={llm ? "Is my field dry?" : "status"} onChange={(e) => setText(e.target.value)} />
         <button className="button solid" disabled={busy}>Send</button>
       </form>
     </section>

@@ -1,12 +1,13 @@
 """Deterministic LangGraph control loop. No LLM decides whether water flows.
 
-assess -> (override | moisture met | rain: pause) or (predict -> forecast -> plan) -> END
+assess -> (override | bad sensor | moisture met | rain: pause) or (predict -> forecast -> plan) -> END
 """
 from datetime import datetime, timedelta
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from . import sensor
 from .model import Forecaster, IrrigationModel
 from .store import Store
 
@@ -17,6 +18,7 @@ class AgentState(TypedDict, total=False):
     reading: dict
     now: datetime
     block: str | None
+    sensor_problem: str | None
     probability: float | None
     forecast: list[dict]
     action: str  # PAUSE | SCHEDULE | KEEP | MONITOR
@@ -32,21 +34,42 @@ def next_cool_start(now: datetime) -> datetime:
             return t
 
 
+def trusted_history(history: list[dict]) -> list[dict]:
+    """Past readings, with distrusted soil values replaced by the last believable one."""
+    out, last = [], None
+    for h in history:
+        r = h["reading"]
+        if h.get("sensor", {}).get("ok", True):
+            last = r["soil_resistance"]
+        out.append(r if last is None else {**r, "soil_resistance": last})
+    return out
+
+
 def build_graph(store: Store, model: IrrigationModel, forecaster: Forecaster):
+    limits = sensor.load_limits(model.folder)
+
     def assess(state: AgentState):
         r, s = state["reading"], store.settings
         now = state["now"]
         store.tick(now)
         moisture = r["soil_resistance"]
+        current = {**r, "timestamp": now}
+        problem = sensor.check([h["reading"] for h in store.history[-8:]] + [current], limits)
         if store.manual_pause:
             block = "Irrigation is paused by the operator."
+        elif problem:
+            block = f"{problem} Check the sensor."
         elif moisture <= s.wet_below:
             block = f"Moisture target met (resistance {moisture:.0f} <= {s.wet_below:.0f})."
         elif r["rain_flag"]:
             block = "Rain detected."
         else:
             block = None
-        return {"block": block, "trace": [f"assess: {block or 'no blocking condition'}"]}
+        return {
+            "block": block,
+            "sensor_problem": problem,
+            "trace": [f"sensor: {problem or 'reading is believable'}", f"assess: {block or 'no blocking condition'}"],
+        }
 
     def pause(state: AgentState):
         n = store.pause_active(state["block"])
@@ -64,7 +87,7 @@ def build_graph(store: Store, model: IrrigationModel, forecaster: Forecaster):
         return {"probability": p, "trace": state["trace"] + [note]}
 
     def forecast(state: AgentState):
-        past = [h["reading"] for h in store.history]
+        past = trusted_history(store.history)
         current = {**state["reading"], "timestamp": state["now"].isoformat()}
         values, note = forecaster.forecast(past + [current])
         text = ", ".join(f"+{v['hours']}h {v['soil_resistance']:.0f}" for v in values) or note
@@ -148,6 +171,7 @@ class Controller:
             entry = {
                 "reading": {**reading, "timestamp": now.isoformat()},
                 "action": out["action"],
+                "sensor": {"ok": out["sensor_problem"] is None, "problem": out["sensor_problem"]},
                 "reason": out["reason"],
                 "probability": out["probability"],
                 "forecast": out["forecast"],

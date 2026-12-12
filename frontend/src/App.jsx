@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "./api.js";
 import Chat from "./Chat.jsx";
 import Dashboard from "./Dashboard.jsx";
-import Insights from "./Insights.jsx";
+import DropMark from "./DropMark.jsx";
+import Footer from "./Footer.jsx";
 import Landing from "./Landing.jsx";
 import Loader from "./Loader.jsx";
 import { NAME } from "./Logo.jsx";
 
-const PAGES = { "#/dashboard": "Dashboard", "#/chat": "Ask", "#/data": "Data and model" };
+const PAGES = { "#/dashboard": "Dashboard", "#/chat": "Ask" };
 
 function useRoute() {
   const [route, setRoute] = useState(window.location.hash);
@@ -28,9 +29,9 @@ function Header({ route }) {
   );
   return (
     <header className={route === "#/" ? "over" : ""}>
-      <nav>{link("#/dashboard")}{link("#/chat")}</nav>
-      {route === "#/" ? <span /> : <a href="#/" className="home">{NAME}</a>}
-      <nav>{link("#/data")}</nav>
+      <nav>{link("#/dashboard")}</nav>
+      {route === "#/" ? <span /> : <a href="#/" className="home" title="Back to the first page"><DropMark />{NAME}</a>}
+      <nav>{link("#/chat")}</nav>
     </header>
   );
 }
@@ -67,9 +68,9 @@ export default function App() {
         {error && <p className="error" role="alert">{error} <button className="button" onClick={refresh}>Try again</button></p>}
         {!state ? <p className="muted">Connecting to the controller.</p>
           : route === "#/dashboard" ? <Dashboard state={state} run={run} />
-          : route === "#/chat" ? <Chat messages={messages} setMessages={setMessages} llm={state.llm} refresh={refresh} />
-          : <Insights model={state.model} forecaster={state.forecaster} database={state.database} settings={state.settings} run={run} />}
+          : <Chat messages={messages} setMessages={setMessages} llm={state.llm} refresh={refresh} />}
       </main>
+      {route === "#/dashboard" && <Footer />}
     </>
   );
 }

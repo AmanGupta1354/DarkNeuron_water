@@ -92,3 +92,51 @@ def test_forecast_schedules_ahead(tmp_path):
     out = ctl.ingest(reading(540, hour=4))
     assert out["action"] == "SCHEDULE"
     assert ctl.store.cycles[0].start.hour == 7
+
+
+def test_test_field_predicts_hour_by_hour(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "ctl", Controller())  # trained models, if present
+    client = TestClient(main.app)
+    first = client.post("/api/test").json()
+    assert first["source"] == "test" and len(first["history"]) == 25
+    later = client.post("/api/replay/step?hours=72").json()
+    stamps = [datetime.fromisoformat(h["reading"]["timestamp"]) for h in later["history"]]
+    assert all((b - a).total_seconds() == 3600 for a, b in zip(stamps, stamps[1:]))
+    actions = {h["action"] for h in later["history"]}
+    assert {"SCHEDULE", "PAUSE"} <= actions
+    if first["forecaster"]["state"] == "active":
+        assert len(first["latest"]["forecast"]) == 3
+    assert client.post("/api/reset").json()["source"] == "history"
+
+
+def test_unplugged_sensor_stops_watering(ctl):
+    ctl.ingest(reading(600, hour=12))
+    entry = ctl.ingest(reading(1023, hour=13))
+    assert entry["action"] == "PAUSE" and not entry["sensor"]["ok"]
+    assert ctl.store.active() == []
+    # three calm hours are needed before the probe is trusted again
+    after = [ctl.ingest(reading(600, hour=h))["sensor"]["ok"] for h in (14, 15, 16, 17)]
+    assert after == [False, False, False, True]
+
+
+def test_rain_is_not_mistaken_for_a_fault(ctl):
+    ctl.ingest(reading(600, hour=12))
+    wet = {**reading(480, hour=13, rain=1, temp=14.0), "humidity_pct": 95.0}
+    assert ctl.ingest(wet)["sensor"]["ok"]
+
+
+def test_test_field_has_no_false_alarms_and_shows_a_fault(monkeypatch):
+    monkeypatch.setattr(main, "ctl", Controller())
+    client = TestClient(main.app)
+    assert client.post("/api/test/fault").status_code == 409
+    client.post("/api/test")
+    history = client.post("/api/replay/step?hours=72").json()["history"]
+    assert all(h["sensor"]["ok"] for h in history)
+    assert client.post("/api/test/fault").json()["latest"]["sensor"]["ok"] is False
+
+
+def test_timer_check_counts_every_day_once_per_hour(monkeypatch):
+    monkeypatch.setattr(main, "ctl", Controller())
+    out = TestClient(main.app).get("/api/timer").json()
+    assert out["days"] == 30 and len(out["hours"]) == 24
+    assert all(h["wet"] + h["moist"] + h["dry"] == 30 for h in out["hours"])

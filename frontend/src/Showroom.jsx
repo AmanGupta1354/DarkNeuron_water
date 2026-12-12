@@ -48,15 +48,15 @@ function hall() {
   return pts;
 }
 
-export default function Showroom({ error6h }) {
+export default function Showroom() {
   const section = useRef(null);
   const [at, setAt] = useState(0);
   const shapes = useMemo(exhibits, []);
   const walls = useMemo(hall, []);
   const captions = [
-    ["The reading", "Four numbers each hour: soil resistance, temperature, humidity and rain."],
-    ["The forecast", `The last day of readings gives an estimate of the soil 1, 3 and 6 hours ahead.${error6h ? ` Six hours out it is off by ${Math.round(error6h)} on average.` : ""}`],
-    ["The decision", "Rain or wet soil holds the pump first. Only then do the models get a say, and each step is written down."],
+    ["The reading", "Every hour your field reports how dry the soil is, the temperature, the humidity and the rain."],
+    ["The forecast", "The last day of readings shows how the soil is likely to be 1, 3 and 6 hours from now."],
+    ["The decision", "Rain or wet soil always keeps the pump off. Only then does it decide whether to water."],
     ["The water", "Cycles run 10 to 45 minutes, in the cool hours unless the soil is very dry."],
   ];
 

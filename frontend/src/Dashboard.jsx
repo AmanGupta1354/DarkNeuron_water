@@ -1,112 +1,114 @@
 import { useEffect, useState } from "react";
+import Agent from "./Agent.jsx";
 import { api } from "./api.js";
-import { SoilChart, fmt } from "./charts.jsx";
+import { SoilChart } from "./charts.jsx";
+import { clock, day, fault, outlook, pump, soil } from "./farm.js";
 import Plant from "./Plant.jsx";
-import Readouts from "./Readouts.jsx";
+import Readouts, { Dryness } from "./Readouts.jsx";
+import Timer from "./Timer.jsx";
 
-const HEADLINE = {
-  PAUSE: "The pump is held",
-  SCHEDULE: "Watering is planned",
-  KEEP: "A cycle is already set",
-  MONITOR: "Watching the soil",
-};
+const STATUS = { scheduled: "Planned", running: "Running", done: "Done", paused: "Stopped" };
 
 export default function Dashboard({ state, run }) {
   const [playing, setPlaying] = useState(false);
-  const [form, setForm] = useState({ soil_resistance: 700, temperature_C: 28, humidity_pct: 55, rain_flag: 0 });
   const { latest, history, cycles, settings, manual_pause: paused } = state;
-  const watering = cycles.some((c) => c.status === "running");
+  const now = pump(state);
+  const r = latest?.reading;
+  const ahead = latest?.forecast ?? [];
+  const broken = fault(latest);
+  const believed = history.filter((h) => h.sensor?.ok !== false);
 
   // One hour of history per tick; the next tick waits for the previous response.
   useEffect(() => {
     if (!playing) return;
     const id = setTimeout(async () => {
       if (!(await run(() => api("/replay/step?hours=1", "POST")))) setPlaying(false);
-    }, 900);
+    }, 1600); // leaves time to read the agent's steps
     return () => clearTimeout(id);
   }, [playing, state, run]);
 
-  const submit = (e) => {
-    e.preventDefault();
-    const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, Number(v)]));
-    run(() => api("/readings", "POST", body));
-  };
-  const field = (key, label, min, max) => (
-    <label>
-      {label}
-      <input type="number" step="any" min={min} max={max} required value={form[key]}
-        onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-    </label>
-  );
-  const r = latest?.reading;
-
   return (
     <>
+      <div className="controls">
+        <button className="button solid" onClick={() => { setPlaying(false); run(() => api("/test", "POST")); }}>
+          Load test field
+        </button>
+        <button className="button" onClick={() => run(() => api("/replay/step?hours=1", "POST"))}>Predict next hour</button>
+        <button className="button" onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
+        <button className="link" onClick={() => run(() => api("/replay/step?hours=24", "POST"))}>Next day</button>
+        <button className="link" onClick={() => { setPlaying(false); run(() => api("/reset", "POST")); }}>Start over</button>
+        {state.source === "test" && (
+          <button className="link" onClick={() => { setPlaying(false); run(() => api("/test/fault", "POST")); }}>
+            Unplug the sensor
+          </button>
+        )}
+        <span className="muted">{state.source === "test" ? "Showing test field readings" : "Showing field history"}</span>
+      </div>
+
+      <Agent state={state} />
+
       <section className="portrait">
-        <Plant soil={r?.soil_resistance} rain={!!r?.rain_flag} watering={watering} />
+        <Plant soil={broken ? undefined : r?.soil_resistance} rain={!!r?.rain_flag} watering={now.on} />
         <div className="verdict">
-          <h1>{latest ? (watering ? "Watering now" : HEADLINE[latest.action]) : "Waiting for a reading"}</h1>
-          <p className="reason">{latest ? latest.reason : "Play the field history, or send a reading below."}</p>
-          {r && <Readouts reading={r} previous={history.at(-2)?.reading} settings={settings} />}
-          {latest?.forecast?.length > 0 && (
-            <p className="ahead">
-              Soil ahead: {latest.forecast.map((f) => `${f.soil_resistance.toFixed(0)} in ${f.hours} h`).join(", ")}.
-            </p>
+          <h1>{now.title}</h1>
+          <p className="reason">{now.text}</p>
+          <button className={`button pump ${paused ? "solid" : ""}`}
+            onClick={() => run(() => api("/pause", "POST", { paused: !paused }))}>
+            {paused ? "Allow watering" : "Stop the pump"}
+          </button>
+          {r && (
+            <>
+              <Readouts reading={r} settings={settings} broken={!!broken} />
+              <p className="muted">Field checked {day(r.timestamp)}, {clock(r.timestamp)}</p>
+            </>
           )}
-          {r && <p className="muted">Reading taken {fmt(r.timestamp)}</p>}
-          <div className="actions">
-            <button className="button solid" onClick={() => setPlaying(!playing)}>{playing ? "Stop" : "Play history"}</button>
-            <button className="button" onClick={() => run(() => api("/replay/step?hours=24", "POST"))}>Advance 24 hours</button>
-            <button className="button" onClick={() => run(() => api("/pause", "POST", { paused: !paused }))}>
-              {paused ? "Release the pump" : "Hold the pump"}
-            </button>
-            <button className="link" onClick={() => { setPlaying(false); run(() => api("/reset", "POST")); }}>Start over</button>
-          </div>
         </div>
       </section>
 
-      <section>
-        <h2>Soil over the last {history.length} readings</h2>
-        <SoilChart history={history} settings={settings} />
-      </section>
+      {ahead.length > 0 && (
+        <section>
+          <h2>The next few hours</h2>
+          <p className="reason">{outlook(r.soil_resistance, ahead, settings)}</p>
+          <ol className="hours">
+            {[{ hours: 0, soil_resistance: r.soil_resistance }, ...ahead].map((f) => {
+              const s = soil(f.soil_resistance, settings);
+              return (
+                <li key={f.hours} className={`readout ${s.tone}`}>
+                  <h3>{f.hours === 0 ? "Now" : `In ${f.hours} ${f.hours === 1 ? "hour" : "hours"}`}</h3>
+                  <p className="value">{s.word}</p>
+                  <Dryness level={s.level} />
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      <Timer />
 
       <div className="columns">
         <section>
-          <h2>Send a reading</h2>
-          <form onSubmit={submit} className="form">
-            {field("soil_resistance", "Soil resistance", 0, 1023)}
-            {field("temperature_C", "Temperature, °C", -20, 60)}
-            {field("humidity_pct", "Humidity, %", 0, 100)}
-            <label>Rain
-              <select value={form.rain_flag} onChange={(e) => setForm({ ...form, rain_flag: e.target.value })}>
-                <option value={0}>No</option><option value={1}>Yes</option>
-              </select>
-            </label>
-            <button className="button" type="submit">Send</button>
-          </form>
+          <h2>Soil over the past days</h2>
+          <SoilChart history={believed} settings={settings} />
+          {believed.length < history.length && <p className="muted">Readings from a faulty sensor are left out.</p>}
         </section>
         <section>
-          <h2>How it decided</h2>
-          {latest ? <ol className="trace">{latest.trace.map((t, i) => <li key={i}>{t}</li>)}</ol>
-            : <p className="muted">The steps appear here after the first reading.</p>}
-        </section>
-      </div>
-
-      <section>
-        <h2>Watering cycles</h2>
-        {cycles.length === 0 ? <p className="muted">None yet.</p> : (
-          <div className="scroll">
+          <h2>Watering diary</h2>
+          {cycles.length === 0 ? <p className="muted">No watering yet.</p> : (
             <table>
-              <thead><tr><th>Start</th><th>Minutes</th><th>Status</th><th>Why</th></tr></thead>
+              <thead><tr><th>When</th><th>How long</th><th>Pump</th></tr></thead>
               <tbody>
-                {cycles.map((c) => (
-                  <tr key={c.id}><td>{fmt(c.start)}</td><td>{c.minutes}</td><td>{c.status}</td><td>{c.reason}</td></tr>
+                {cycles.slice(-6).reverse().map((c) => (
+                  <tr key={c.id} className={c.status}>
+                    <td>{day(c.start)}, {clock(c.start)}</td><td>{c.minutes} min</td><td>{STATUS[c.status]}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
+
     </>
   );
 }

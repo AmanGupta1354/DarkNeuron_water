@@ -29,7 +29,8 @@ header nav { display: flex; gap: clamp(14px, 3vw, 36px); }
 header nav:last-child { justify-content: flex-end; }
 header nav a { text-decoration: none; padding: 4px 0; border-bottom: 1px solid transparent; }
 header nav a:hover, header nav a[aria-current] { border-color: currentColor; }
-header .home { font-size: 26px; text-decoration: none; }
+header .home { display: flex; align-items: center; gap: 10px; font-size: 26px; text-decoration: none; }
+.dropmark { width: .9em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
 
 .landscape { position: fixed; inset: 0; z-index: -1; }
 .landscape canvas, .landscape video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -55,10 +56,6 @@ header .home { font-size: 26px; text-decoration: none; }
 
 .closing { min-height: 70svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
 .closing h2 { font-size: clamp(30px, 4vw, 48px); text-shadow: 0 2px 16px rgba(8, 20, 26, .65); margin-bottom: 26px; }
-.glass { display: grid; grid-template-columns: auto 1fr auto; gap: 16px 40px; align-items: center; padding: 30px clamp(20px, 5vw, 64px); background: rgba(226, 236, 234, .13); border-top: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(22px) saturate(1.25); -webkit-backdrop-filter: blur(22px) saturate(1.25); }
-.glass p { margin: 0; }
-.glass .brand { font-size: 30px; }
-.glass nav { display: flex; gap: 24px; flex-wrap: wrap; }
 
 main { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 80px; }
 main section { padding: 34px 0; border-bottom: 1px solid var(--line); min-width: 0; }
@@ -134,3 +131,69 @@ main .chat { position: relative; min-height: calc(100svh - 190px); display: flex
 .verdict > p { margin-bottom: 6px; }
 .verdict .actions { margin-top: 12px; }
 .hero h1, .hero > p, .hero .actions { position: relative; z-index: 1; } /* text stays above the water */
+
+.pump { font-size: 20px; padding: 13px 34px; }
+.wet .value { color: var(--water); }
+.moist .value { color: var(--moss); }
+.dry .value { color: var(--silt); }
+.hours { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+tr.running td { color: var(--water); }
+
+footer { position: relative; isolation: isolate; padding-top: 120px; background: var(--ink); }
+footer .field { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; z-index: -1; }
+.hill { fill: #2b4a52; }
+.row { fill: #4a5f3a; }
+.row.light { fill: #6f7f45; }
+.channel { fill: #4d7f8c; }
+.glass { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 24px 48px; align-items: center; padding: 34px clamp(20px, 5vw, 64px); background: rgba(16, 34, 40, .34); border-top: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); }
+.glass p { margin: 0; }
+.glass .brand { display: flex; align-items: center; gap: 14px; font-size: 46px; line-height: 1.2; }
+.glass ul { list-style: none; margin: 0; padding: 0; }
+.glass nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.glass .link { padding: 0; color: var(--chalk); }
+@media (max-width: 760px) {
+  .glass { grid-template-columns: minmax(0, 1fr); }
+  .hours { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  footer { padding-top: 90px; }
+}
+
+/* Ask page: the ground stays low and faint, the words and the box stay clear. */
+.pointfield { mask-image: linear-gradient(transparent 55%, #000 85%); }
+main .chat > p.muted { font-size: 19px; color: var(--chalk); opacity: .85; }
+.chat .messages p { font-size: 20px; line-height: 1.6; }
+.chat .messages .user { font-size: 22px; }
+.ask { background: var(--ink); }
+.ask input { border: 1px solid rgba(238, 240, 234, .45); border-radius: 4px; padding: 10px 16px; background: var(--ink); }
+.ask input::placeholder { color: var(--mist); }
+.ask input:focus { outline: none; border-color: var(--water); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.controls .muted { margin-left: auto; font-size: 15px; }
+.agent { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.agent ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.agent li { border-top: 2px solid var(--line); padding-top: 10px; color: var(--mist); }
+.agent li.done { border-top-color: var(--water); }
+.agent h3 { margin: 0; font-weight: 400; font-size: 15px; color: var(--mist); }
+.agent p { margin: 4px 0 0; font-size: 17px; line-height: 1.45; min-height: 3em; }
+.agent li.done p { color: var(--chalk); }
+.agent li:last-child p { font-size: 20px; }
+@media (max-width: 760px) {
+  .agent ol { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .agent p { min-height: 0; }
+  .controls .muted { margin-left: 0; width: 100%; }
+}
+@media (min-width: 761px) and (max-width: 1100px) { .agent ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.day { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; margin: 20px 0 10px; }
+.day button { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; min-width: 0; }
+.day .stack { display: flex; flex-direction: column; gap: 2px; height: 130px; opacity: .45; }
+.day button:hover .stack, .day button:focus-visible .stack { opacity: .75; }
+.day button[aria-pressed="true"] .stack { opacity: 1; outline: 2px solid var(--chalk); outline-offset: 1px; }
+.day i { display: block; flex-basis: 0; }
+.day .at { height: 1.2em; font-size: 12px; color: var(--mist); white-space: nowrap; text-align: left; }
+i.wet { background: var(--water); }
+i.moist { background: var(--moss); }
+i.dry { background: var(--silt); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; }
+.key span { display: flex; align-items: center; gap: 8px; }
+.key i { display: block; flex: none; width: 12px; height: 12px; }

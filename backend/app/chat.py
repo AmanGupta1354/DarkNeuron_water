@@ -5,23 +5,44 @@ import os
 from .agent import Controller
 
 SYSTEM = """You are the assistant for a smart irrigation controller.
-Answer from tool results only and say when you do not know. Keep answers short and plain.
+Answer from tool results only and say when you do not know. You are talking to a farmer or pump
+operator: use short, plain sentences and say wet, moist or dry instead of sensor numbers.
 The soil value is a resistance reading: higher means drier.
 Watering decisions are made by fixed safety rules. You can pause or resume automation when the
 user asks you to; you cannot force watering."""
 
 
+def soil_word(value: float, ctl: Controller) -> str:
+    s = ctl.store.settings
+    if value <= s.wet_below:
+        return "wet"
+    if value < s.dry_above:
+        return "moist"
+    return "dry" if value < s.critical_above else "very dry"
+
+
 def status_text(ctl: Controller) -> str:
     latest = ctl.store.history[-1] if ctl.store.history else None
     if not latest:
-        return "No sensor reading yet."
+        return "No reading from your field yet."
     r = latest["reading"]
-    queue = "; ".join(f"#{c.id} {c.status} {c.start:%d %b %H:%M} for {c.minutes} min" for c in ctl.store.active())
+    cycles = ctl.store.active()
+    if ctl.store.manual_pause:
+        pump = "You have stopped the pump."
+    elif not cycles:
+        pump = "The pump is off and no watering is planned."
+    elif cycles[0].status == "running":
+        pump = f"Watering now, for {cycles[0].minutes} minutes."
+    else:
+        pump = f"Next watering: {cycles[0].start:%d %b at %I:%M %p}, for {cycles[0].minutes} minutes."
+    problem = latest.get("sensor", {}).get("problem")
+    if problem:
+        return f"{problem}\nPlease check the soil sensor. The pump stays off until readings look normal again."
+    rain = "it is raining" if r["rain_flag"] else "no rain"
     return (
-        f"Latest reading: resistance {r['soil_resistance']:.0f}, {r['temperature_C']:.1f} C, "
-        f"{r['humidity_pct']:.0f}% humidity, rain {'yes' if r['rain_flag'] else 'no'}.\n"
-        f"Decision: {latest['action']}. {latest['reason']}\n"
-        f"Active cycles: {queue or 'none'}."
+        f"Your soil is {soil_word(r['soil_resistance'], ctl)}.\n"
+        f"It is {r['temperature_C']:.0f} degrees with {r['humidity_pct']:.0f}% humidity, and {rain}.\n"
+        f"{pump}"
     )
 
 
@@ -29,20 +50,20 @@ def set_pause(ctl: Controller, paused: bool) -> str:
     with ctl.store.lock:
         ctl.store.manual_pause = paused
         if paused:
-            n = ctl.store.pause_active("Paused by the operator.")
+            ctl.store.pause_active("Paused by the operator.")
             ctl.store.save()
-            return f"Automation paused; {n} cycle(s) stopped."
+            return "The pump is stopped. Nothing will be watered until you type resume."
         ctl.store.save()
-        return "Automation resumed. The next reading will be evaluated normally."
+        return "Watering is allowed again."
 
 
 def offline_reply(ctl: Controller, message: str) -> str:
     text = message.lower().strip()
-    if text in ("pause", "pause irrigation", "stop irrigation"):
+    if text in ("stop", "pause", "stop the pump", "pause irrigation", "stop irrigation"):
         return set_pause(ctl, True)
-    if text in ("resume", "resume irrigation"):
+    if text in ("resume", "allow watering", "resume irrigation"):
         return set_pause(ctl, False)
-    return status_text(ctl) + "\n\nType pause to hold the pump, or resume to release it."
+    return status_text(ctl) + "\n\nType stop to stop the pump, or resume to allow watering."
 
 
 def llm_reply(ctl: Controller, message: str, history: list[dict]) -> str:

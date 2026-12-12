@@ -39,7 +39,11 @@ Restart the backend afterwards.
 1. `python3 model/make_colab_bundle.py`
 2. Open `model/train_colab.ipynb` in Colab and upload `model/colab_bundle.zip` when asked.
 3. Run the cells, then put the two downloaded files in `model/artifacts/`.
-4. Restart the backend. "Data & Model" should show the model as `active`.
+4. Restart the backend. `/api/state` should report the model as `active`.
+
+## Sensor health check
+Before anything else the agent asks whether the reading can be believed. A probe that is
+unplugged, stuck or jumping stops watering. Results: `model/reports/SENSOR_REPORT.md`.
 
 ## Agent flow (LangGraph)
 
@@ -61,8 +65,9 @@ Cycles otherwise start in cool hours (05-09, 17-21).
     cd model
     ../backend/.venv/bin/python train_forecast.py --data ../data/irrigation_clean.csv
     ../backend/.venv/bin/python evaluate.py --data ../data/irrigation_clean.csv
+    ../backend/.venv/bin/python train_sensor_check.py --data ../data/irrigation_clean.csv
 
-Readings, decisions and cycles are stored in `data/irrigation.db` (SQLite). **Reset** clears it.
+Readings, decisions and cycles are stored in `data/irrigation.db` (SQLite). **Start over** clears it.
 
 - `model/reports/MODEL_REPORT.md` - model evaluation
 - `eda/EDA_REPORT.md` - data findings and limits

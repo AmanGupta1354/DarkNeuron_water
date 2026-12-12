@@ -1,15 +1,10 @@
-import { useEffect, useState } from "react";
-import { api } from "./api.js";
+import Footer from "./Footer.jsx";
 import Landscape from "./Landscape.jsx";
 import { NAME } from "./Logo.jsx";
 import RainWord from "./RainWord.jsx";
 import Showroom from "./Showroom.jsx";
 
 export default function Landing() {
-  const [error6h, setError6h] = useState(null);
-  useEffect(() => {
-    api("/state").then((s) => setError6h(s.forecaster.horizons?.["6"]?.test.mae)).catch(() => {});
-  }, []);
   const walk = () => document.getElementById("showroom").scrollIntoView({ behavior: "smooth" });
 
   return (
@@ -24,20 +19,12 @@ export default function Landing() {
           <button className="button" onClick={walk}>Walk through it</button>
         </div>
       </section>
-      <Showroom error6h={error6h} />
+      <Showroom />
       <section className="closing">
         <h2>See it decide, hour by hour</h2>
         <a className="button solid" href="#/dashboard">Open the dashboard</a>
       </section>
-      <footer className="glass">
-        <p className="brand">{NAME}</p>
-        <p>Soil, air and rain, read every hour. Water only when it is needed.</p>
-        <nav>
-          <a href="#/dashboard">Dashboard</a>
-          <a href="#/chat">Ask</a>
-          <a href="#/data">Data and model</a>
-        </nav>
-      </footer>
+      <Footer />
     </div>
   );
 }

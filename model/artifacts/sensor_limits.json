@@ -1,0 +1,19 @@
+{
+  "limits": {
+    "soil_resistance": 84.8,
+    "temperature_C": 7.0,
+    "humidity_pct": 6.7
+  },
+  "rows_checked": 16128,
+  "flagged_learning_rows": 0.0,
+  "false_alarms_held_out": 0.0,
+  "flagged_after_row_720": 0.94,
+  "injected_faults_caught": {
+    "unplugged": 1.0,
+    "shorted": 1.0,
+    "spike of 200": 1.0,
+    "spike of 60": 0.239,
+    "stuck": 1.0
+  },
+  "trained_at": "2026-12-12T17:19:40"
+}

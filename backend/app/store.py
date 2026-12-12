@@ -35,6 +35,7 @@ class Store:
     history: list[dict] = field(default_factory=list)
     manual_pause: bool = False
     replay_index: int = 0
+    source: str = "history"  # what playback reads: "history" or "test"
     lock: RLock = field(default_factory=RLock)
     db: Database | None = None
     _next_id: int = 1
@@ -46,6 +47,7 @@ class Store:
         self.settings = Settings(**saved.get("settings", {}))
         self.manual_pause = saved.get("manual_pause", False)
         self.replay_index = saved.get("replay_index", 0)
+        self.source = saved.get("source", "history")
         self.history = self.db.history(200)
         self.cycles = [
             Cycle(i, datetime.fromisoformat(start), minutes, reason, status)
@@ -57,7 +59,8 @@ class Store:
         if self.db:
             self.db.save(
                 [(c.id, c.start.isoformat(), c.minutes, c.reason, c.status) for c in self.cycles],
-                {"settings": asdict(self.settings), "manual_pause": self.manual_pause, "replay_index": self.replay_index},
+                {"settings": asdict(self.settings), "manual_pause": self.manual_pause, "replay_index": self.replay_index,
+                 "source": self.source},
             )
 
     def active(self) -> list[Cycle]:
@@ -92,6 +95,7 @@ class Store:
     def reset(self) -> None:
         self.cycles, self.history = [], []
         self.manual_pause, self.replay_index = False, 0
+        self.source = "history"
         self._next_id = 1
         if self.db:
             self.db.clear_history()
@@ -101,6 +105,7 @@ class Store:
         return {
             "settings": asdict(self.settings),
             "manual_pause": self.manual_pause,
+            "source": self.source,
             "cycles": [asdict(c) for c in reversed(self.cycles[-20:])],
             "history": self.history[-72:],
             "latest": self.history[-1] if self.history else None,

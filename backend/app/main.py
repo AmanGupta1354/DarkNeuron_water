@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 import pandas as pd
@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from . import testfield
 from .agent import Controller
 from .chat import reply, set_pause
 from .database import Database
@@ -82,29 +83,73 @@ def post_reading(reading: Reading):
     return state()
 
 
-@app.post("/api/replay/step")
-def replay_step(hours: int = 1):
+def play(rows: list[dict]) -> None:
+    for row in rows:
+        ctl.ingest(
+            {
+                "soil_resistance": float(row["soil_resistance"]),
+                "temperature_C": float(row["temperature_C"]),
+                "humidity_pct": float(row["humidity_pct"]),
+                "rain_flag": int(row["rain_flag"]),
+                "timestamp": row["timestamp"],
+            }
+        )
+
+
+def recorded() -> list[dict]:
     path = ROOT / "data" / "irrigation_clean.csv"
     if not path.exists():
         raise HTTPException(409, "Run data/clean.py first.")
+    rows = pd.read_csv(path, parse_dates=["timestamp"]).to_dict("records")
+    return [{**r, "timestamp": r["timestamp"].to_pydatetime()} for r in rows]
+
+
+def test_readings() -> list[dict]:
+    """The test field, kept on the day it was started."""
+    if not ctl.store.history:
+        return testfield.readings()
+    latest = datetime.fromisoformat(ctl.store.history[-1]["reading"]["timestamp"])
+    return testfield.readings(latest - timedelta(hours=ctl.store.replay_index - testfield.WARM_UP))
+
+
+@app.post("/api/replay/step")
+def replay_step(hours: int = 1):
     hours = max(1, min(hours, 72))
     with ctl.store.lock:
         start = ctl.store.replay_index
-        df = pd.read_csv(path, parse_dates=["timestamp"])
-        rows = df.iloc[start : start + hours]
-        if rows.empty:
-            raise HTTPException(409, "End of the history. Start over to play it again.")
-        for row in rows.to_dict("records"):
-            ctl.ingest(
-                {
-                    "soil_resistance": float(row["soil_resistance"]),
-                    "temperature_C": float(row["temperature_C"]),
-                    "humidity_pct": float(row["humidity_pct"]),
-                    "rain_flag": int(row["rain_flag"]),
-                    "timestamp": row["timestamp"].to_pydatetime(),
-                }
-            )
+        data = test_readings() if ctl.store.source == "test" else recorded()
+        rows = data[start : start + hours]
+        if not rows:
+            raise HTTPException(409, "No more readings. Start over to play again.")
+        play(rows)
         ctl.store.replay_index = start + len(rows)
+        ctl.store.save()
+    return state()
+
+
+@app.post("/api/test")
+def start_test_field():
+    """Clear the field and load a day of made-up readings to try the controller on."""
+    with ctl.store.lock:
+        ctl.store.reset()
+        ctl.store.source = "test"
+        play(testfield.readings()[: testfield.WARM_UP])
+        ctl.store.replay_index = testfield.WARM_UP
+        ctl.store.save()
+    return state()
+
+
+@app.post("/api/test/fault")
+def test_fault():
+    """Play the next test hour as if the soil probe had come unplugged."""
+    with ctl.store.lock:
+        if ctl.store.source != "test":
+            raise HTTPException(409, "Load the test field first.")
+        rows = test_readings()[ctl.store.replay_index : ctl.store.replay_index + 1]
+        if not rows:
+            raise HTTPException(409, "No more readings. Load the test field again.")
+        play([{**rows[0], "soil_resistance": 1023}])
+        ctl.store.replay_index += 1
         ctl.store.save()
     return state()
 
@@ -137,6 +182,29 @@ def eda():
     if not path.exists():
         raise HTTPException(409, "Run eda/run_eda.py first.")
     return json.loads(path.read_text())
+
+
+@app.get("/api/timer")
+def timer_check():
+    """What a fixed daily timer would have found at each hour, over the recorded month.
+
+    Only rows with believable sensor readings (the first 720). It counts what the soil was like when
+    the timer fired; it does not estimate litres, because the record cannot show how the soil would
+    have answered different watering.
+    """
+    s = ctl.store.settings
+    hours = [{"hour": h, "wet": 0, "moist": 0, "dry": 0} for h in range(24)]
+    days, dry_days = set(), set()
+    for r in recorded()[:720]:
+        day, soil = r["timestamp"].date(), r["soil_resistance"]
+        days.add(day)
+        if soil >= s.dry_above and not r["rain_flag"]:
+            kind = "dry"
+            dry_days.add(day)
+        else:
+            kind = "wet" if r["rain_flag"] or soil <= s.wet_below else "moist"
+        hours[r["timestamp"].hour][kind] += 1
+    return {"days": len(days), "dry_days": len(dry_days), "hours": hours}
 
 
 @app.post("/api/chat")
