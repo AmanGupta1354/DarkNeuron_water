@@ -1,0 +1,192 @@
+{
+  "rows": 16128,
+  "observed_rows": 720,
+  "rule_rows": 15408,
+  "labels_changed": 7883,
+  "timestamps_repaired": 5544,
+  "threshold": 540.0,
+  "original_agreement_elsewhere": 0.488,
+  "pump_on_rate": 0.447,
+  "pump_rate_by_soil_original": [
+    {
+      "label": "400",
+      "value": 0.4984
+    },
+    {
+      "label": "440",
+      "value": 0.4648
+    },
+    {
+      "label": "480",
+      "value": 0.4635
+    },
+    {
+      "label": "520",
+      "value": 0.5112
+    },
+    {
+      "label": "560",
+      "value": 0.5352
+    },
+    {
+      "label": "600",
+      "value": 0.4893
+    },
+    {
+      "label": "640",
+      "value": 0.4818
+    },
+    {
+      "label": "680",
+      "value": 0.4864
+    },
+    {
+      "label": "720",
+      "value": 0.499
+    },
+    {
+      "label": "760",
+      "value": 0.4789
+    }
+  ],
+  "pump_rate_by_soil": [
+    {
+      "label": "400",
+      "value": 0.0
+    },
+    {
+      "label": "440",
+      "value": 0.0
+    },
+    {
+      "label": "480",
+      "value": 0.0
+    },
+    {
+      "label": "520",
+      "value": 0.3777
+    },
+    {
+      "label": "560",
+      "value": 0.717
+    },
+    {
+      "label": "600",
+      "value": 0.6813
+    },
+    {
+      "label": "640",
+      "value": 0.6984
+    },
+    {
+      "label": "680",
+      "value": 0.7045
+    },
+    {
+      "label": "720",
+      "value": 0.6831
+    },
+    {
+      "label": "760",
+      "value": 0.7024
+    }
+  ],
+  "pump_rate_by_hour": [
+    {
+      "label": "0",
+      "value": 0.4524
+    },
+    {
+      "label": "1",
+      "value": 0.436
+    },
+    {
+      "label": "2",
+      "value": 0.4539
+    },
+    {
+      "label": "3",
+      "value": 0.4524
+    },
+    {
+      "label": "4",
+      "value": 0.5045
+    },
+    {
+      "label": "5",
+      "value": 0.4702
+    },
+    {
+      "label": "6",
+      "value": 0.4807
+    },
+    {
+      "label": "7",
+      "value": 0.4286
+    },
+    {
+      "label": "8",
+      "value": 0.4866
+    },
+    {
+      "label": "9",
+      "value": 0.4896
+    },
+    {
+      "label": "10",
+      "value": 0.4762
+    },
+    {
+      "label": "11",
+      "value": 0.439
+    },
+    {
+      "label": "12",
+      "value": 0.4315
+    },
+    {
+      "label": "13",
+      "value": 0.4315
+    },
+    {
+      "label": "14",
+      "value": 0.4449
+    },
+    {
+      "label": "15",
+      "value": 0.4241
+    },
+    {
+      "label": "16",
+      "value": 0.4062
+    },
+    {
+      "label": "17",
+      "value": 0.4077
+    },
+    {
+      "label": "18",
+      "value": 0.4479
+    },
+    {
+      "label": "19",
+      "value": 0.4688
+    },
+    {
+      "label": "20",
+      "value": 0.3988
+    },
+    {
+      "label": "21",
+      "value": 0.4196
+    },
+    {
+      "label": "22",
+      "value": 0.4449
+    },
+    {
+      "label": "23",
+      "value": 0.4226
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "features": [
+    "soil_resistance",
+    "soil_lag1",
+    "soil_lag2",
+    "soil_lag3",
+    "soil_lag24",
+    "soil_change1",
+    "soil_change3",
+    "soil_mean6",
+    "temperature_C",
+    "humidity_pct",
+    "rain_flag",
+    "vpd_kpa",
+    "hour_sin",
+    "hour_cos"
+  ],
+  "horizons": {
+    "1": {
+      "algorithm": "ridge_regression",
+      "validation_mae": {
+        "ridge_regression": 12.89,
+        "random_forest": 14.77,
+        "hist_gradient_boosting": 14.22
+      },
+      "test": {
+        "mae": 13.41,
+        "rmse": 16.86,
+        "r2": 0.868
+      },
+      "baseline_no_change": {
+        "mae": 20.81,
+        "rmse": 25.85,
+        "r2": 0.69
+      },
+      "baseline_same_hour_yesterday": {
+        "mae": 19.37,
+        "rmse": 24.73,
+        "r2": 0.717
+      },
+      "rows": {
+        "train": 486,
+        "validation": 104,
+        "test": 105
+      }
+    },
+    "3": {
+      "algorithm": "ridge_regression",
+      "validation_mae": {
+        "ridge_regression": 12.79,
+        "random_forest": 13.92,
+        "hist_gradient_boosting": 13.58
+      },
+      "test": {
+        "mae": 13.27,
+        "rmse": 16.72,
+        "r2": 0.87
+      },
+      "baseline_no_change": {
+        "mae": 33.0,
+        "rmse": 39.01,
+        "r2": 0.295
+      },
+      "baseline_same_hour_yesterday": {
+        "mae": 19.54,
+        "rmse": 24.85,
+        "r2": 0.714
+      },
+      "rows": {
+        "train": 485,
+        "validation": 104,
+        "test": 104
+      }
+    },
+    "6": {
+      "algorithm": "ridge_regression",
+      "validation_mae": {
+        "ridge_regression": 12.49,
+        "random_forest": 15.86,
+        "hist_gradient_boosting": 16.11
+      },
+      "test": {
+        "mae": 13.99,
+        "rmse": 17.54,
+        "r2": 0.857
+      },
+      "baseline_no_change": {
+        "mae": 55.53,
+        "rmse": 64.14,
+        "r2": -0.907
+      },
+      "baseline_same_hour_yesterday": {
+        "mae": 19.54,
+        "rmse": 24.85,
+        "r2": 0.714
+      },
+      "rows": {
+        "train": 482,
+        "validation": 104,
+        "test": 104
+      }
+    }
+  },
+  "noise_rows_check": {
+    "mae": 99.76,
+    "rmse": 115.32,
+    "r2": -0.002
+  }
+}

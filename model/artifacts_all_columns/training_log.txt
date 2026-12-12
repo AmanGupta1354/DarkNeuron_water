@@ -1,0 +1,9 @@
+16128 rows; inputs: ['year', 'month', 'day', 'hour', 'soil_resistance', 'temperature_C', 'humidity_pct', 'rain_flag', 'pump_predicted', 'predicted_confidence']; target: pump_actual
+  baseline                 validation F1 0.0
+  decision_tree            validation F1 1.0
+  logistic_regression      validation F1 1.0
+  random_forest            validation F1 1.0
+  hist_gradient_boosting   validation F1 1.0
+test, all columns              {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+test, without pump_predicted   {'f1': 0.4412, 'recall': 0.3997, 'accuracy': 0.4913, 'roc_auc': 0.4906}
+selected decision_tree; refitted on all 16128 rows; saved to artifacts_all_columns/

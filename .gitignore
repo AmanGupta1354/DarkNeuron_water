@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.env
+*.joblib
+colab_bundle.zip
+*.db
+.pytest_cache/
+.DS_Store
+# private speaker notes
+docs/PRESENTATION_NOTES.md
+# Mixkit clip: licensed for use in the site, not for re-sharing; see README
+frontend/public/landscape.mp4

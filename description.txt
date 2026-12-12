@@ -1,0 +1,6 @@
+Dataset Characteristics
+Total samples: 16,128
+Time interval: Hourly observations
+Sensor type: Environmental and soil sensors
+Application: Smart irrigation and irrigation pump prediction
+Format: XLSX

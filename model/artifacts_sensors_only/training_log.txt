@@ -1,0 +1,18 @@
+
+== ALL ROWS: 16128 rows (train 11289, validation 2419, test 2420)
+  baseline                 validation {'f1': 0.0, 'recall': 0.0, 'accuracy': 0.513, 'roc_auc': 0.5}
+  decision_tree            validation {'f1': 0.3562, 'recall': 0.2801, 'accuracy': 0.5068, 'roc_auc': 0.5073}
+  logistic_regression      validation {'f1': 0.3655, 'recall': 0.2912, 'accuracy': 0.5076, 'roc_auc': 0.4962}
+  random_forest            validation {'f1': 0.4576, 'recall': 0.4329, 'accuracy': 0.5002, 'roc_auc': 0.4964}
+  hist_gradient_boosting   validation {'f1': 0.3851, 'recall': 0.3209, 'accuracy': 0.501, 'roc_auc': 0.5034}
+selected random_forest; test {'f1': 0.4293, 'recall': 0.3668, 'accuracy': 0.5099, 'roc_auc': 0.5049}; always-guess-majority accuracy 0.5025
+
+== FIRST 720 ROWS, for comparison: 720 rows (train 503, validation 109, test 108)
+  baseline                 validation {'f1': 0.0, 'recall': 0.0, 'accuracy': 0.5321, 'roc_auc': 0.5}
+  decision_tree            validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+  logistic_regression      validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+  random_forest            validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+  hist_gradient_boosting   validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+selected decision_tree; test {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}; always-guess-majority accuracy 0.6759
+
+saved the all-rows model to artifacts_sensors_only/

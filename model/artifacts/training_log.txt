@@ -1,0 +1,40 @@
+target pump_label
+features (4): ['soil_resistance', 'temperature_C', 'humidity_pct', 'rain_flag']
+train        11188 rows | pump ON 44.4%
+validation    2398 rows | pump ON 45.2%
+test          2398 rows | pump ON 45.7%
+real_check     144 rows | pump ON 36.1%
+models: ['baseline', 'decision_tree', 'logistic_regression', 'random_forest', 'hist_gradient_boosting']
+baseline                 CV F1 0.0000 | validation {'f1': 0.0, 'recall': 0.0, 'accuracy': 0.5484, 'roc_auc': 0.5}
+decision_tree            CV F1 0.9998 | validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+logistic_regression      CV F1 0.9995 | validation {'f1': 0.9995, 'recall': 0.9991, 'accuracy': 0.9996, 'roc_auc': 1.0}
+random_forest            CV F1 0.9998 | validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+hist_gradient_boosting   CV F1 0.9994 | validation {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+
+Selected decision_tree. Test (used once): {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+  baseline majority        {'f1': 0.0, 'recall': 0.0, 'accuracy': 0.5425}
+  baseline threshold_rule  {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0}
+Real-label check (144 observed rows never used above): {'f1': 1.0, 'recall': 1.0, 'accuracy': 1.0, 'roc_auc': 1.0}
+The model does not beat the simple threshold rule.
+              precision    recall  f1-score   support
+
+           0       1.00      1.00      1.00      1301
+           1       1.00      1.00      1.00      1097
+
+    accuracy                           1.00      2398
+   macro avg       1.00      1.00      1.00      2398
+weighted avg       1.00      1.00      1.00      2398
+
+confusion matrix:
+ [[1301    0]
+ [   0 1097]]
+
+permutation importance (drop in AUC):
+  soil_resistance    +0.3255
+  rain_flag          +0.2730
+  humidity_pct       +0.0000
+  temperature_C      +0.0000
+
+QUALITY GATE (AUC >= 0.65): PASS
+Note: most labels are derived from a threshold rule, so a high score means the model recovered that rule.
+saved to artifacts/

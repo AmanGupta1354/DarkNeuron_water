@@ -1,0 +1,31 @@
+{
+  "algorithm": "decision_tree",
+  "target": "pump_actual",
+  "inputs": [
+    "year",
+    "month",
+    "day",
+    "hour",
+    "soil_resistance",
+    "temperature_C",
+    "humidity_pct",
+    "rain_flag",
+    "pump_predicted",
+    "predicted_confidence"
+  ],
+  "rows_fitted": 16128,
+  "test": {
+    "all columns": {
+      "f1": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "roc_auc": 1.0
+    },
+    "without pump_predicted": {
+      "f1": 0.4412,
+      "recall": 0.3997,
+      "accuracy": 0.4913,
+      "roc_auc": 0.4906
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "inputs": [
+    "soil_resistance",
+    "temperature_C",
+    "humidity_pct",
+    "rain_flag"
+  ],
+  "target": "pump_actual",
+  "all_rows": {
+    "algorithm": "random_forest",
+    "rows": 16128,
+    "test": {
+      "f1": 0.4293,
+      "recall": 0.3668,
+      "accuracy": 0.5099,
+      "roc_auc": 0.5049
+    },
+    "majority_accuracy": 0.5025
+  },
+  "first_720_rows": {
+    "algorithm": "decision_tree",
+    "rows": 720,
+    "test": {
+      "f1": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "roc_auc": 1.0
+    },
+    "majority_accuracy": 0.6759
+  }
+}

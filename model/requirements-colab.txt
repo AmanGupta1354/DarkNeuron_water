@@ -1,0 +1,4 @@
+# scikit-learn must match backend/requirements.txt, or the saved model may not load.
+scikit-learn==1.7.2
+joblib==1.6.0
+# pandas and numpy: keep the versions Colab already has.
