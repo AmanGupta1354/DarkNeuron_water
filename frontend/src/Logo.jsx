@@ -1,5 +1,5 @@
-// The product name and its mark: a water drop cut by three furrows.
-export const NAME = "Furrow";
+// The product name and its mark: a water drop cut by three streams.
+export const NAME = "Dhara";
 
 export function drawDrop(ctx, x, y, s) {
   ctx.lineWidth = s * 0.07;

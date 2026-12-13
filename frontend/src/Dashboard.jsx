@@ -52,7 +52,7 @@ export default function Dashboard({ state, run, onLanguage }) {
   return (
     <>
       <div className="settings">
-        <p>{L("Furrow reads your field every hour and runs the pump only when the soil needs it.", "Furrow हर घंटे खेत पढ़ता है और पंप तभी चलाता है जब मिट्टी को पानी चाहिए।")}</p>
+        <p>{L("Dhara reads your field every hour and runs the pump only when the soil needs it.", "Dhara हर घंटे खेत पढ़ता है और पंप तभी चलाता है जब मिट्टी को पानी चाहिए।")}</p>
         <label className="crop">
           {L("Crop", "फ़सल")}
           <select value={state.crop} onChange={(e) => run(() => api("/crop", "POST", { crop: e.target.value }))}>
@@ -101,7 +101,7 @@ export default function Dashboard({ state, run, onLanguage }) {
             : broken ? L("check the sensor wire and that the probe is in the soil.", "सेंसर का तार देखें और जाँचें कि वह मिट्टी में लगा है।")
             : state.pump_alert ? L("look at the pump and pipe, then press I fixed the pump.", "पंप और पाइप देखें, फिर पंप ठीक कर दिया दबाएँ।")
             : now.on ? L("nothing. Let it water.", "कुछ नहीं। पानी चलने दें।")
-            : L("nothing. Furrow is watching the field.", "कुछ नहीं। Furrow खेत पर नज़र रख रहा है।")}
+            : L("nothing. Dhara is watching the field.", "कुछ नहीं। Dhara खेत पर नज़र रख रहा है।")}
           </p>
           <button className={`button pump ${stopped ? "solid" : ""}`}
             onClick={() => run(() => api("/pause", "POST", { paused: !stopped }))}>

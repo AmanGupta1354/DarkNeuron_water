@@ -41,8 +41,8 @@ export default function Timer() {
         {kinds.map(([k, text]) => <span key={k}><i className={k} />{text}</span>)}
       </p>
       <p className="muted">
-        {L(`Pick any time. The soil turned dry on ${data.dry_days} of the ${data.days} days, so no clock time suits every day. Furrow reads the soil each hour instead.`,
-          `कोई भी समय चुनें। ${data.days} में से ${data.dry_days} दिन मिट्टी सूखी हुई, इसलिए कोई एक समय हर दिन ठीक नहीं बैठता। Furrow हर घंटे मिट्टी पढ़ता है।`)}
+        {L(`Pick any time. The soil turned dry on ${data.dry_days} of the ${data.days} days, so no clock time suits every day. Dhara reads the soil each hour instead.`,
+          `कोई भी समय चुनें। ${data.days} में से ${data.dry_days} दिन मिट्टी सूखी हुई, इसलिए कोई एक समय हर दिन ठीक नहीं बैठता। Dhara हर घंटे मिट्टी पढ़ता है।`)}
       </p>
     </section>
   );

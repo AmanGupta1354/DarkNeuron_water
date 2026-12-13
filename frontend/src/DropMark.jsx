@@ -1,4 +1,4 @@
-/** The product mark as a small vector: a water drop cut by three furrows. */
+/** The product mark as a small vector: a water drop cut by three streams. */
 export default function DropMark() {
   return (
     <svg className="dropmark" viewBox="-40 -52 80 104" aria-hidden="true">
