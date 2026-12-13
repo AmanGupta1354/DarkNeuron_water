@@ -38,6 +38,8 @@ def status_text(ctl: Controller) -> str:
     problem = latest.get("sensor", {}).get("problem")
     if problem:
         return f"{problem}\nPlease check the soil sensor. The pump stays off until readings look normal again."
+    if ctl.store.pump_alert:
+        return f"{ctl.store.pump_alert}\nType resume once the pump is fixed."
     rain = "it is raining" if r["rain_flag"] else "no rain"
     return (
         f"Your soil is {soil_word(r['soil_resistance'], ctl)}.\n"
@@ -49,6 +51,8 @@ def status_text(ctl: Controller) -> str:
 def set_pause(ctl: Controller, paused: bool) -> str:
     with ctl.store.lock:
         ctl.store.manual_pause = paused
+        if not paused:
+            ctl.store.pump_alert = None  # the operator has looked at the pump
         if paused:
             ctl.store.pause_active("Paused by the operator.")
             ctl.store.save()

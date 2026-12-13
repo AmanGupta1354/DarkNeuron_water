@@ -12,3 +12,8 @@ colab_bundle.zip
 docs/PRESENTATION_NOTES.md
 # Mixkit clip: licensed for use in the site, not for re-sharing; see README
 frontend/public/landscape.mp4
+# private study guide
+docs/EXPLAINER.md
+# slide export
+*.pdf
+*.pptx

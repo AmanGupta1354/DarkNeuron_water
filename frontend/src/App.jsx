@@ -6,6 +6,7 @@ import DropMark from "./DropMark.jsx";
 import Footer from "./Footer.jsx";
 import Landing from "./Landing.jsx";
 import Loader from "./Loader.jsx";
+import { L, setLanguage } from "./lang.js";
 import { NAME } from "./Logo.jsx";
 
 const PAGES = { "#/dashboard": "Dashboard", "#/chat": "Ask" };
@@ -25,7 +26,7 @@ function useRoute() {
 
 function Header({ route }) {
   const link = (hash) => (
-    <a href={hash} aria-current={route === hash ? "page" : undefined}>{PAGES[hash]}</a>
+    <a href={hash} aria-current={route === hash ? "page" : undefined}>{hash === "#/dashboard" ? L(PAGES[hash], "डैशबोर्ड") : L(PAGES[hash], "पूछें")}</a>
   );
   return (
     <header className={route === "#/" ? "over" : ""}>
@@ -43,6 +44,10 @@ export default function App() {
   const [state, setState] = useState(null);
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState("");
+  const [lang, setLang] = useState(() => localStorage.getItem("lang") ?? "en");
+  useEffect(() => localStorage.setItem("lang", lang), [lang]);
+  // only the dashboard is in both languages; set before anything below draws its words
+  setLanguage(route === "#/dashboard" ? lang : "en");
 
   const run = useCallback(async (call) => {
     try {
@@ -66,11 +71,11 @@ export default function App() {
       <Header route={route} />
       <main>
         {error && <p className="error" role="alert">{error} <button className="button" onClick={refresh}>Try again</button></p>}
-        {!state ? <p className="muted">Connecting to the controller.</p>
-          : route === "#/dashboard" ? <Dashboard state={state} run={run} />
+        {!state ? <p className="muted">{L("Connecting to the controller.", "कंट्रोलर से जुड़ रहा है।")}</p>
+          : route === "#/dashboard" ? <Dashboard state={state} run={run} onLanguage={setLang} />
           : <Chat messages={messages} setMessages={setMessages} llm={state.llm} refresh={refresh} />}
       </main>
-      {route === "#/dashboard" && <Footer />}
+      {route === "#/dashboard" && <Footer video />}
     </>
   );
 }

@@ -49,6 +49,14 @@ class Pause(BaseModel):
     paused: bool
 
 
+class Pump(BaseModel):
+    broken: bool
+
+
+class Crop(BaseModel):
+    crop: Literal["rice", "vegetables", "wheat", "millet"]
+
+
 class Message(BaseModel):
     role: Literal["user", "assistant"]
     content: str
@@ -83,7 +91,7 @@ def post_reading(reading: Reading):
     return state()
 
 
-def play(rows: list[dict]) -> None:
+def play(rows: list[dict], responds: bool) -> None:
     for row in rows:
         ctl.ingest(
             {
@@ -92,7 +100,8 @@ def play(rows: list[dict]) -> None:
                 "humidity_pct": float(row["humidity_pct"]),
                 "rain_flag": int(row["rain_flag"]),
                 "timestamp": row["timestamp"],
-            }
+            },
+            responds=responds,
         )
 
 
@@ -104,53 +113,85 @@ def recorded() -> list[dict]:
     return [{**r, "timestamp": r["timestamp"].to_pydatetime()} for r in rows]
 
 
-def test_readings() -> list[dict]:
-    """The test field, kept on the day it was started."""
-    if not ctl.store.history:
-        return testfield.readings()
-    latest = datetime.fromisoformat(ctl.store.history[-1]["reading"]["timestamp"])
-    return testfield.readings(latest - timedelta(hours=ctl.store.replay_index - testfield.WARM_UP))
+def play_test_hour(unplugged: bool = False) -> None:
+    """Move the test field on one hour. Cycles started in the last hour have now pumped water."""
+    store = ctl.store
+    hour = store.replay_index
+    if hour >= testfield.HOURS:
+        raise HTTPException(409, "The test field has reached its end. Load it again.")
+    if store.history:
+        latest = datetime.fromisoformat(store.history[-1]["reading"]["timestamp"])
+        now = latest - timedelta(hours=hour - testfield.WARM_UP)  # keep the day it was started
+        pumped = 0 if store.pump_broken else sum(
+            c.minutes for c in store.cycles
+            if c.status in ("running", "done") and timedelta() <= latest - c.start < timedelta(hours=1))
+    else:
+        now, pumped = datetime.now(), 0
+    row = testfield.step(hour, store.field_soil or testfield.START_SOIL, pumped, now)
+    store.field_soil = row["soil_resistance"]
+    store.replay_index = hour + 1
+    play([{**row, "soil_resistance": 1023} if unplugged else row], responds=True)
 
 
 @app.post("/api/replay/step")
 def replay_step(hours: int = 1):
     hours = max(1, min(hours, 72))
     with ctl.store.lock:
-        start = ctl.store.replay_index
-        data = test_readings() if ctl.store.source == "test" else recorded()
-        rows = data[start : start + hours]
-        if not rows:
-            raise HTTPException(409, "No more readings. Start over to play again.")
-        play(rows)
-        ctl.store.replay_index = start + len(rows)
+        if ctl.store.source == "test":
+            for _ in range(hours):
+                play_test_hour()
+        else:
+            start = ctl.store.replay_index
+            rows = recorded()[start : start + hours]
+            if not rows:
+                raise HTTPException(409, "No more readings. Start over to play again.")
+            play(rows, responds=False)  # a recording cannot answer the pump
+            ctl.store.replay_index = start + len(rows)
         ctl.store.save()
     return state()
 
 
 @app.post("/api/test")
 def start_test_field():
-    """Clear the field and load a day of made-up readings to try the controller on."""
+    """Clear the field and play a day of the test field."""
     with ctl.store.lock:
         ctl.store.reset()
         ctl.store.source = "test"
-        play(testfield.readings()[: testfield.WARM_UP])
-        ctl.store.replay_index = testfield.WARM_UP
+        for _ in range(testfield.WARM_UP):
+            play_test_hour()
         ctl.store.save()
     return state()
+
+
+def need_test_field() -> None:
+    if ctl.store.source != "test":
+        raise HTTPException(409, "Load the test field first.")
 
 
 @app.post("/api/test/fault")
 def test_fault():
     """Play the next test hour as if the soil probe had come unplugged."""
     with ctl.store.lock:
-        if ctl.store.source != "test":
-            raise HTTPException(409, "Load the test field first.")
-        rows = test_readings()[ctl.store.replay_index : ctl.store.replay_index + 1]
-        if not rows:
-            raise HTTPException(409, "No more readings. Load the test field again.")
-        play([{**rows[0], "soil_resistance": 1023}])
-        ctl.store.replay_index += 1
+        need_test_field()
+        play_test_hour(unplugged=True)
         ctl.store.save()
+    return state()
+
+
+@app.post("/api/test/pump")
+def test_pump(body: Pump):
+    """Break or mend the test field's pump. A broken pump runs but no water reaches the soil."""
+    with ctl.store.lock:
+        need_test_field()
+        ctl.store.pump_broken = body.broken
+        ctl.store.save()
+    return state()
+
+
+@app.post("/api/crop")
+def put_crop(body: Crop):
+    with ctl.store.lock:
+        ctl.store.choose_crop(body.crop)
     return state()
 
 

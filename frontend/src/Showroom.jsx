@@ -78,7 +78,8 @@ export default function Showroom() {
       const s = Math.max(0.7, size / dz);
       ctx.fillRect(w / 2 + (x * f) / dz, h * (narrow ? 0.38 : 0.5) + (y * f) / dz, s, s);
     };
-    for (const [x, y, z] of walls) put(x, y, z, "#a9bfc4", 11);
+    // leaf green for the rows at the sides, warm soil underfoot
+    for (const [x, y, z] of walls) put(x, y, z, y === 1.5 ? "#c09a64" : "#9cb46c", 11);
     shapes.forEach((shape, i) => {
       const cz = 4 + SPACING * i, cx = (i % 2 ? -1 : 1) * offset;
       const yaw = Math.sin(t * 0.5 + i) * 0.45;

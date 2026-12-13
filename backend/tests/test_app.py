@@ -94,7 +94,7 @@ def test_forecast_schedules_ahead(tmp_path):
     assert ctl.store.cycles[0].start.hour == 7
 
 
-def test_test_field_predicts_hour_by_hour(monkeypatch, tmp_path):
+def test_test_field_waters_checks_and_reports(monkeypatch):
     monkeypatch.setattr(main, "ctl", Controller())  # trained models, if present
     client = TestClient(main.app)
     first = client.post("/api/test").json()
@@ -102,11 +102,35 @@ def test_test_field_predicts_hour_by_hour(monkeypatch, tmp_path):
     later = client.post("/api/replay/step?hours=72").json()
     stamps = [datetime.fromisoformat(h["reading"]["timestamp"]) for h in later["history"]]
     assert all((b - a).total_seconds() == 3600 for a, b in zip(stamps, stamps[1:]))
-    actions = {h["action"] for h in later["history"]}
-    assert {"SCHEDULE", "PAUSE"} <= actions
-    if first["forecaster"]["state"] == "active":
-        assert len(first["latest"]["forecast"]) == 3
+    results = [c.get("result") for c in later["cycles"]]
+    assert "worked" in results and "no_effect" not in results
+    assert later["pump_alert"] is None
+    ran = sorted(datetime.fromisoformat(str(c["start"])) for c in later["cycles"] if c["status"] == "done")
+    assert all((b - a).total_seconds() >= 3 * 3600 for a, b in zip(ran, ran[1:]))  # time to soak
     assert client.post("/api/reset").json()["source"] == "history"
+
+
+def test_broken_pump_is_noticed_and_watering_stops(monkeypatch):
+    monkeypatch.setattr(main, "ctl", Controller())
+    client = TestClient(main.app)
+    client.post("/api/test")
+    client.post("/api/test/pump", json={"broken": True})
+    for _ in range(60):
+        out = client.post("/api/replay/step").json()
+        if out["pump_alert"]:
+            break
+    assert out["pump_alert"] and out["latest"]["action"] == "PAUSE"
+    assert client.post("/api/pause", json={"paused": False}).json()["pump_alert"] is None
+
+
+def test_crop_changes_when_it_waters(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "ctl", Controller(model=IrrigationModel(tmp_path)))
+    client = TestClient(main.app)
+    body = {"soil_resistance": 560, "temperature_C": 25, "humidity_pct": 50, "rain_flag": 0}
+    client.post("/api/crop", json={"crop": "millet"})
+    assert client.post("/api/readings", json=body).json()["latest"]["action"] == "MONITOR"
+    client.post("/api/crop", json={"crop": "rice"})
+    assert client.post("/api/readings", json=body).json()["latest"]["action"] == "SCHEDULE"
 
 
 def test_unplugged_sensor_stops_watering(ctl):
@@ -140,3 +164,10 @@ def test_timer_check_counts_every_day_once_per_hour(monkeypatch):
     out = TestClient(main.app).get("/api/timer").json()
     assert out["days"] == 30 and len(out["hours"]) == 24
     assert all(h["wet"] + h["moist"] + h["dry"] == 30 for h in out["hours"])
+
+
+def test_recorded_playback_never_judges_the_pump(monkeypatch):
+    monkeypatch.setattr(main, "ctl", Controller())
+    out = TestClient(main.app).post("/api/replay/step?hours=72").json()
+    assert out["pump_alert"] is None
+    assert all("result" not in c for c in out["cycles"])

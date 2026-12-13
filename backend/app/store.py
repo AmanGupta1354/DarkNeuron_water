@@ -15,6 +15,16 @@ class Settings:
     max_minutes: int = 45
 
 
+# Starting water limits per crop (soil resistance: higher is drier). Not learned from data:
+# rice likes wet ground and millets cope with dry ground, so adjust these for the real soil.
+CROPS = {
+    "rice": (470, 530, 570),
+    "vegetables": (500, 560, 595),
+    "wheat": (520, 580, 610),
+    "millet": (550, 620, 660),
+}
+
+
 @dataclass
 class Cycle:
     id: int
@@ -36,6 +46,11 @@ class Store:
     manual_pause: bool = False
     replay_index: int = 0
     source: str = "history"  # what playback reads: "history" or "test"
+    crop: str = "wheat"
+    pump_alert: str | None = None  # set when watering did not change the soil
+    checks: dict = field(default_factory=dict)  # cycle id -> what the soil did about it
+    field_soil: float | None = None  # the test field's true soil, whatever the probe says
+    pump_broken: bool = False  # test field only
     lock: RLock = field(default_factory=RLock)
     db: Database | None = None
     _next_id: int = 1
@@ -48,6 +63,8 @@ class Store:
         self.manual_pause = saved.get("manual_pause", False)
         self.replay_index = saved.get("replay_index", 0)
         self.source = saved.get("source", "history")
+        for key in ("crop", "pump_alert", "checks", "field_soil", "pump_broken"):
+            setattr(self, key, saved.get(key, getattr(self, key)))
         self.history = self.db.history(200)
         self.cycles = [
             Cycle(i, datetime.fromisoformat(start), minutes, reason, status)
@@ -60,7 +77,8 @@ class Store:
             self.db.save(
                 [(c.id, c.start.isoformat(), c.minutes, c.reason, c.status) for c in self.cycles],
                 {"settings": asdict(self.settings), "manual_pause": self.manual_pause, "replay_index": self.replay_index,
-                 "source": self.source},
+                 "source": self.source, "crop": self.crop, "pump_alert": self.pump_alert, "checks": self.checks,
+                 "field_soil": self.field_soil, "pump_broken": self.pump_broken},
             )
 
     def active(self) -> list[Cycle]:
@@ -92,10 +110,23 @@ class Store:
             self.db.add_reading(entry)
         self.save()
 
+    def choose_crop(self, crop: str) -> None:
+        self.crop = crop
+        self.settings.wet_below, self.settings.dry_above, self.settings.critical_above = CROPS[crop]
+        self.save()
+
+    def check_of(self, cycle: Cycle) -> dict:
+        return self.checks.setdefault(str(cycle.id), {})
+
+    def last_watering(self) -> Cycle | None:
+        """The newest cycle that actually ran."""
+        return next((c for c in reversed(self.cycles) if c.status in ("running", "done")), None)
+
     def reset(self) -> None:
         self.cycles, self.history = [], []
         self.manual_pause, self.replay_index = False, 0
         self.source = "history"
+        self.pump_alert, self.checks, self.field_soil, self.pump_broken = None, {}, None, False
         self._next_id = 1
         if self.db:
             self.db.clear_history()
@@ -106,7 +137,10 @@ class Store:
             "settings": asdict(self.settings),
             "manual_pause": self.manual_pause,
             "source": self.source,
-            "cycles": [asdict(c) for c in reversed(self.cycles[-20:])],
+            "crop": self.crop,
+            "pump_alert": self.pump_alert,
+            "pump_broken": self.pump_broken,
+            "cycles": [{**asdict(c), **self.checks.get(str(c.id), {})} for c in reversed(self.cycles[-20:])],
             "history": self.history[-72:],
             "latest": self.history[-1] if self.history else None,
             "database": {"enabled": self.db is not None, "readings": self.db.count() if self.db else 0},

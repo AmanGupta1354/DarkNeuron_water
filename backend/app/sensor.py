@@ -35,10 +35,13 @@ def _jump(before: dict, after: dict, limits: dict) -> str | None:
     if not 0 < hours <= MAX_GAP_HOURS:
         return None
     rain = before["rain_flag"] or after["rain_flag"]
+    watered = after.get("watered")
     for key, limit in limits.items():
         change = after[key] - before[key]
         # rain really does cool the air, raise humidity and wet the soil quickly
         if rain and (key != "soil_resistance" or change < 0):
+            continue
+        if watered and key == "soil_resistance" and change < 0:
             continue
         if abs(change) > limit:
             return f"The {NAMES[key]} jumped too suddenly to be real."
