@@ -46,7 +46,25 @@ export default function Dashboard({ state, run, onLanguage }) {
       setEventful(true);
     }
   }
-  const step = (hours) => { setEventful(false); run(() => api(`/replay/step?hours=${hours}`, "POST")); };
+  const [done, setDone] = useState(""); // what the last "try a problem" press did
+  const step = (hours) => { setEventful(false); setDone(""); run(() => api(`/replay/step?hours=${hours}`, "POST")); };
+  const tryProblem = async (path, body, say) => {
+    setPlaying(false);
+    setEventful(false);
+    setDone("");
+    const ok = await run(async () => {
+      const next = await api(path, "POST", body);
+      setDone(say(next.skipped));
+      return next;
+    });
+    if (ok) document.querySelector(".verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const breakPump = () => tryProblem("/test/pump", { broken: !state.pump_broken }, (hours) => state.pump_broken
+    ? L("You repaired the pump. Press Next hour to carry on.", "आपने पंप ठीक कर दिया। आगे बढ़ने के लिए अगला घंटा दबाएँ।")
+    : L(`You broke the pump. I moved ${hours} hours ahead, past the next watering, to show what Dhara does.`, `आपने पंप खराब किया। Dhara क्या करता है दिखाने के लिए ${hours} घंटे आगे बढ़े, अगली सिंचाई के बाद तक।`));
+  const unplug = () => tryProblem("/test/fault", { unplugged: !state.sensor_unplugged }, (hours) => state.sensor_unplugged
+    ? L(`You plugged the sensor back in. After ${hours} normal hours Dhara trusts it again.`, `आपने सेंसर फिर लगा दिया। ${hours} सामान्य घंटों के बाद Dhara उस पर फिर भरोसा करता है।`)
+    : L("You unplugged the sensor. Dhara noticed at once and keeps the pump off.", "आपने सेंसर निकाल दिया। Dhara ने तुरंत पहचाना और पंप बंद रखा।"));
   const practice = state.source === "test";
 
   return (
@@ -79,7 +97,7 @@ export default function Dashboard({ state, run, onLanguage }) {
               {playing ? L("Pause", "रोकें") : L("Play slowly", "धीरे चलाएँ")}
             </button>
             <button className="link" onClick={() => { setPlaying(false); step(24); }}>{L("Skip a day", "एक दिन आगे")}</button>
-            <button className="link" onClick={() => { setPlaying(false); setEventful(false); run(() => api("/test", "POST")); }}>{L("Start again", "फिर से शुरू")}</button>
+            <button className="link" onClick={() => { setPlaying(false); setEventful(false); setDone(""); run(() => api("/test", "POST")); }}>{L("Start again", "फिर से शुरू")}</button>
             <span className="muted" role="status">
               {eventful ? L("Paused: something changed. Read below.", "रुका: कुछ बदला है। नीचे पढ़ें।")
                 : playing ? L("One hour every 6 seconds.", "हर 6 सेकंड में एक घंटा।")
@@ -92,6 +110,7 @@ export default function Dashboard({ state, run, onLanguage }) {
       <section className="portrait">
         <Plant soil={broken ? undefined : r?.soil_resistance} rain={!!r?.rain_flag} watering={now.on} />
         <div className="verdict">
+          {done && <p className="done" role="status">{done}</p>}
           {r && <p className="stamp">{day(r.timestamp)}, {clock(r.timestamp)}</p>}
           <p className={`motor ${now.on ? "on" : ""}`}>{now.on ? L("Pump ON", "पंप चालू") : L("Pump OFF", "पंप बंद")}</p>
           <h1>{now.title}</h1>
@@ -117,11 +136,11 @@ export default function Dashboard({ state, run, onLanguage }) {
           {practice && (
             <p className="problems">
               <span className="muted">{L("Try a problem:", "कोई खराबी आज़माएँ:")}</span>
-              <button className="link" onClick={() => run(() => api("/test/pump", "POST", { broken: !state.pump_broken }))}>
+              <button className="link" onClick={breakPump}>
                 {state.pump_broken ? L("Repair the pump", "पंप ठीक करें") : L("Break the pump", "पंप खराब करें")}
               </button>
-              <button className="link" onClick={() => { setPlaying(false); run(() => api("/test/fault", "POST")); }}>
-                {L("Unplug the sensor", "सेंसर निकालें")}
+              <button className="link" onClick={unplug}>
+                {state.sensor_unplugged ? L("Plug the sensor back", "सेंसर फिर लगाएँ") : L("Unplug the sensor", "सेंसर निकालें")}
               </button>
             </p>
           )}

@@ -17,3 +17,6 @@ docs/EXPLAINER.md
 # slide export
 *.pdf
 *.pptx
+docs/CANVA_CONTENT.md
+docs/canva_charts/
+docs/SCRIPT_5MIN.md

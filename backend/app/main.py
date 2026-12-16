@@ -53,6 +53,10 @@ class Pump(BaseModel):
     broken: bool
 
 
+class Sensor(BaseModel):
+    unplugged: bool
+
+
 class Crop(BaseModel):
     crop: Literal["rice", "vegetables", "wheat", "millet"]
 
@@ -113,7 +117,7 @@ def recorded() -> list[dict]:
     return [{**r, "timestamp": r["timestamp"].to_pydatetime()} for r in rows]
 
 
-def play_test_hour(unplugged: bool = False) -> None:
+def play_test_hour() -> None:
     """Move the test field on one hour. Cycles started in the last hour have now pumped water."""
     store = ctl.store
     hour = store.replay_index
@@ -130,7 +134,7 @@ def play_test_hour(unplugged: bool = False) -> None:
     row = testfield.step(hour, store.field_soil or testfield.START_SOIL, pumped, now)
     store.field_soil = row["soil_resistance"]
     store.replay_index = hour + 1
-    play([{**row, "soil_resistance": 1023} if unplugged else row], responds=True)
+    play([{**row, "soil_resistance": 1023} if store.sensor_unplugged else row], responds=True)
 
 
 @app.post("/api/replay/step")
@@ -168,24 +172,46 @@ def need_test_field() -> None:
         raise HTTPException(409, "Load the test field first.")
 
 
+LOOK_AHEAD = 168  # hours a demonstration may skip forward while waiting for something to happen
+
+
 @app.post("/api/test/fault")
-def test_fault():
-    """Play the next test hour as if the soil probe had come unplugged."""
+def test_fault(body: Sensor | None = None):
+    """Unplug the test field's soil probe, or plug it back in.
+
+    Unplugging plays one hour, so the agent sees it at once. Plugging in plays on until the agent
+    trusts the probe again.
+    """
+    unplugged = body.unplugged if body else True
     with ctl.store.lock:
         need_test_field()
-        play_test_hour(unplugged=True)
+        ctl.store.sensor_unplugged = unplugged
+        hours = 1
+        play_test_hour()
+        while not unplugged and hours < 8 and not ctl.store.history[-1]["sensor"]["ok"]:
+            play_test_hour()
+            hours += 1
         ctl.store.save()
-    return state()
+    return {**state(), "skipped": hours}
 
 
 @app.post("/api/test/pump")
 def test_pump(body: Pump):
-    """Break or mend the test field's pump. A broken pump runs but no water reaches the soil."""
+    """Break or mend the test field's pump.
+
+    A broken pump runs but no water reaches the soil. Nothing shows until the next watering has had
+    time to soak in, so breaking it plays on until the agent has noticed.
+    """
     with ctl.store.lock:
         need_test_field()
-        ctl.store.pump_broken = body.broken
+        ctl.store.pump_broken, ctl.store.pump_alert, hours = body.broken, None, 0
+        if body.broken:
+            ctl.store.manual_pause = ctl.store.sensor_unplugged = False
+            while not ctl.store.pump_alert and hours < LOOK_AHEAD:
+                play_test_hour()
+                hours += 1
         ctl.store.save()
-    return state()
+    return {**state(), "skipped": hours}
 
 
 @app.post("/api/crop")

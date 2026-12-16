@@ -120,7 +120,8 @@ def test_broken_pump_is_noticed_and_watering_stops(monkeypatch):
         if out["pump_alert"]:
             break
     assert out["pump_alert"] and out["latest"]["action"] == "PAUSE"
-    assert client.post("/api/pause", json={"paused": False}).json()["pump_alert"] is None
+    fixed = client.post("/api/pause", json={"paused": False}).json()
+    assert fixed["pump_alert"] is None and fixed["pump_broken"] is False
 
 
 def test_crop_changes_when_it_waters(monkeypatch, tmp_path):
@@ -171,3 +172,18 @@ def test_recorded_playback_never_judges_the_pump(monkeypatch):
     out = TestClient(main.app).post("/api/replay/step?hours=72").json()
     assert out["pump_alert"] is None
     assert all("result" not in c for c in out["cycles"])
+
+
+@pytest.mark.parametrize("crop", ["rice", "vegetables", "wheat", "millet"])
+def test_demo_buttons_show_a_result_at_once(monkeypatch, crop):
+    monkeypatch.setattr(main, "ctl", Controller())
+    client = TestClient(main.app)
+    client.post("/api/crop", json={"crop": crop})
+    client.post("/api/test")
+    broken = client.post("/api/test/pump", json={"broken": True}).json()
+    assert broken["pump_alert"], f"{crop}: nothing noticed after {broken['skipped']} hours"
+    assert client.post("/api/test/pump", json={"broken": False}).json()["pump_alert"] is None
+    out = client.post("/api/test/fault", json={"unplugged": True}).json()
+    assert out["latest"]["sensor"]["ok"] is False
+    assert client.post("/api/replay/step").json()["latest"]["sensor"]["ok"] is False  # stays unplugged
+    assert client.post("/api/test/fault", json={"unplugged": False}).json()["latest"]["sensor"]["ok"]

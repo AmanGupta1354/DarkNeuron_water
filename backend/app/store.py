@@ -51,6 +51,7 @@ class Store:
     checks: dict = field(default_factory=dict)  # cycle id -> what the soil did about it
     field_soil: float | None = None  # the test field's true soil, whatever the probe says
     pump_broken: bool = False  # test field only
+    sensor_unplugged: bool = False  # test field only
     lock: RLock = field(default_factory=RLock)
     db: Database | None = None
     _next_id: int = 1
@@ -63,7 +64,7 @@ class Store:
         self.manual_pause = saved.get("manual_pause", False)
         self.replay_index = saved.get("replay_index", 0)
         self.source = saved.get("source", "history")
-        for key in ("crop", "pump_alert", "checks", "field_soil", "pump_broken"):
+        for key in ("crop", "pump_alert", "checks", "field_soil", "pump_broken", "sensor_unplugged"):
             setattr(self, key, saved.get(key, getattr(self, key)))
         self.history = self.db.history(200)
         self.cycles = [
@@ -78,7 +79,8 @@ class Store:
                 [(c.id, c.start.isoformat(), c.minutes, c.reason, c.status) for c in self.cycles],
                 {"settings": asdict(self.settings), "manual_pause": self.manual_pause, "replay_index": self.replay_index,
                  "source": self.source, "crop": self.crop, "pump_alert": self.pump_alert, "checks": self.checks,
-                 "field_soil": self.field_soil, "pump_broken": self.pump_broken},
+                 "field_soil": self.field_soil, "pump_broken": self.pump_broken,
+                 "sensor_unplugged": self.sensor_unplugged},
             )
 
     def active(self) -> list[Cycle]:
@@ -127,6 +129,7 @@ class Store:
         self.manual_pause, self.replay_index = False, 0
         self.source = "history"
         self.pump_alert, self.checks, self.field_soil, self.pump_broken = None, {}, None, False
+        self.sensor_unplugged = False
         self._next_id = 1
         if self.db:
             self.db.clear_history()
@@ -140,6 +143,7 @@ class Store:
             "crop": self.crop,
             "pump_alert": self.pump_alert,
             "pump_broken": self.pump_broken,
+            "sensor_unplugged": self.sensor_unplugged,
             "cycles": [{**asdict(c), **self.checks.get(str(c.id), {})} for c in reversed(self.cycles[-20:])],
             "history": self.history[-72:],
             "latest": self.history[-1] if self.history else None,

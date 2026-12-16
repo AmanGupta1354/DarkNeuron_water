@@ -213,3 +213,5 @@ i.dry { background: var(--silt); }
 .log li.good { border-left-color: var(--moss); }
 .log li.bad { border-left-color: var(--silt); }
 @media (max-width: 760px) { main .portrait .verdict { order: -1; } } /* the answer before the picture */
+.done { margin: 0 0 16px; padding: 10px 16px; border: 1px solid var(--silt); border-radius: 4px; }
+.verdict { scroll-margin-top: 20px; }

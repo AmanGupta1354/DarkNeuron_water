@@ -52,6 +52,8 @@ def set_pause(ctl: Controller, paused: bool) -> str:
     with ctl.store.lock:
         ctl.store.manual_pause = paused
         if not paused:
+            if ctl.store.pump_alert:
+                ctl.store.pump_broken = False  # the practice pump counts as mended too
             ctl.store.pump_alert = None  # the operator has looked at the pump
         if paused:
             ctl.store.pause_active("Paused by the operator.")
