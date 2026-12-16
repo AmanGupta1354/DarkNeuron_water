@@ -71,3 +71,4 @@ Readings, decisions and cycles are stored in `data/irrigation.db` (SQLite). **St
 
 - `model/reports/MODEL_REPORT.md` - model evaluation
 - `eda/EDA_REPORT.md` - data findings and limits
+
