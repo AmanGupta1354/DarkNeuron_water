@@ -25,7 +25,7 @@ Then, in two terminals:
     npm --prefix frontend run dev
 
 Open http://localhost:5173, or `http://<this-computer's-IP>:5173` from another PC on the same
-network (find the IP with `ipconfig getifaddr en0`). There is no login, so use a trusted network.
+network (find the IP with `ipconfig getifaddr en0`). There is no login, so use a trusted network
  For free-form chat, copy `backend/.env.example` to
 `backend/.env` and add an Anthropic API key (usage is billed to that key).
 
